@@ -1,0 +1,47 @@
+# cli-guide-spec
+
+> A convention for giving an agent-first CLI a `guide` command that embeds the full
+> operator/agent manual in the binary — model, loop, concepts, commands, examples,
+> gotchas. Small on purpose: one CLI subcommand, one JSON shape, optionally two HTTP
+> routes. Add it to a new tool in ~20 minutes.
+
+You are likely here because you are adding a `guide` command to a CLI, or you landed
+on a tool that implements this convention and want to read its guide. Read in this
+order:
+
+- [PROTOCOL.md](PROTOCOL.md): the normative contract — the guide body shape, the CLI
+  command, the HTTP endpoints, output formats, versioning. Start here for "what MUST
+  be true".
+- [RECIPE.md](RECIPE.md): the 4-step how-to with Go and machin snippets. Start here
+  for "how do I add it".
+- [guide.schema.json](guide.schema.json): JSON Schema for the guide output body.
+- [SKILL.md](SKILL.md): a drop-in skill — "add a guide command to this CLI".
+
+## The contract, minimally
+
+CLI (`myapp guide [--human]`):
+  - JSON by default (agent-first); --human prints readable markdown of the same content
+  - the guide is EMBEDDED in the binary (//go:embed or in-source constant) — never fetched
+  - stdout = the guide; exit 0; advertised in help / help-json
+
+The guide body (JSON agent-skill flavor, RECOMMENDED):
+  { "<tool>": "...", "one_liner": "...", "model": {...}, "loop": [...],
+    "concepts": {...}, "commands": {...}, "examples": [{goal, do}], "gotchas": [...],
+    "version": "...", "see_also": ["myapp help-json"] }
+  (markdown flavor allowed: {"guide": "<markdown>", "version": "..."})
+
+HTTP (only if the tool runs a server):
+  GET /guide      -> the same JSON body (public, no auth)
+  GET /llms.txt   -> a short text breadcrumb pointing at /guide + naming the CLI command
+
+## What guide is NOT
+
+- NOT help (help lists commands; guide teaches the model + the loop)
+- NOT a man page (it is structured JSON, agent-first; --human is the fallback)
+- NOT fetched (embedding is mandatory; runtime network fetch is forbidden)
+
+## Reference implementations
+
+remotecmd/rcmd (Go, markdown + /guide + /llms.txt), chatsnip (machin, markdown + /guide),
+grepapi (machin, JSON agent-skill + /v1/guide), automaintainer am/am-cloud (Go, JSON
+agent-skill + --human + /guide + /llms.txt). Same contract, four shapes.
